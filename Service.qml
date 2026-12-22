@@ -45,7 +45,10 @@ Item {
   readonly property var quiet: Model.quietAt(config.quietHours, now)
 
   // The normal lock screen, as the bar reports it (pushed by the widget) and
-  // as `omarchy-shell lock isLocked` answers while a break is on.
+  // as `omarchy-shell lock status` answers while a break is on. Only its own
+  // request and lock object count: its `secure` (and so `isLocked` and the
+  // bar's sessionLocked) also turns true for this plugin's lock, since
+  // Quickshell shares that state across the shell process.
   property bool mainLocked: false
   property double awaySince: 0
 
@@ -53,6 +56,11 @@ Item {
   property bool ownLock: false
   property bool takenOver: false
   property bool lockChecking: false
+
+  // Keyboard state for the password field.
+  property string keyboardLayout: ""
+  property bool capsLock: false
+  property bool numLock: false
 
   // Emergency unlock.
   property bool emergencyOpen: false
@@ -190,9 +198,25 @@ Item {
     lockCheck.running = true
   }
 
+  // `omarchy-shell lock status` -> is the normal lock screen up?
+  function mainLockFromStatus(text) {
+    try {
+      var s = JSON.parse(String(text || "").slice(0, 8192))
+      return !!(s && (s.requested === true || s.sessionLocked === true))
+    } catch (e) {
+      return false
+    }
+  }
+
+  // The bar's view counts only while this plugin holds no lock of its own.
+  function reportBarLocked(value) {
+    if (ownLock || phase === "break" || lockChecking) return
+    if (mainLocked !== !!value) mainLocked = !!value
+  }
+
   function lockCheckAnswered(text) {
     lockChecking = false
-    var locked = String(text || "").trim() === "true"
+    var locked = mainLockFromStatus(text)
     if (locked) { mainLocked = true; log("lock screen is up; not locking over it"); return }
     if (phase !== "break" || ownLock) return
     resetEmergency()
@@ -269,6 +293,8 @@ Item {
   function emergencyUnlock() {
     authenticating = false
     pendingPassword = ""
+    // The password is proven: whatever the lock bookkeeping thinks, let go.
+    takenOver = false
     var day = today()
     if (emergencyDay !== day) { emergencyDay = day; emergencyToday = 0 }
     emergencyToday += 1
@@ -292,21 +318,46 @@ Item {
 
   Process {
     id: lockCheck
-    command: ["omarchy-shell", "lock", "isLocked"]
+    command: ["omarchy-shell", "lock", "status"]
     stdout: StdioCollector { id: lockCheckOut }
-    onExited: function(code) { root.lockCheckAnswered(code === 0 ? lockCheckOut.text : "false") }
+    onExited: function(code) { root.lockCheckAnswered(code === 0 ? lockCheckOut.text : "") }
   }
 
   // While a break is on, keep asking: the bar may be gone with the lock up.
   Process {
     id: lockPoll
-    command: ["omarchy-shell", "lock", "isLocked"]
+    command: ["omarchy-shell", "lock", "status"]
     stdout: StdioCollector { id: lockPollOut }
     onExited: function(code) {
       if (code !== 0) return
-      var locked = lockPollOut.text.trim() === "true"
+      var locked = root.mainLockFromStatus(lockPollOut.text)
       if (locked !== root.mainLocked) root.mainLocked = locked
     }
+  }
+
+  Process {
+    id: keyboardProc
+    command: ["hyprctl", "devices", "-j"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        try {
+          var keyboards = JSON.parse(String(text || "{}").slice(0, 262144)).keyboards || []
+          var main = keyboards.find(function(k) { return k.main }) || keyboards[0]
+          root.keyboardLayout = main ? String(main.active_keymap || "").slice(0, 64) : ""
+          root.capsLock = keyboards.some(function(k) { return k.capsLock === true })
+          root.numLock = main ? main.numLock === true : false
+        } catch (e) {}
+      }
+    }
+  }
+
+  Timer {
+    interval: 300
+    repeat: true
+    triggeredOnStart: true
+    running: root.ownLock || root.previewVisible
+    onTriggered: if (!keyboardProc.running) keyboardProc.running = true
   }
 
   Timer {
@@ -340,7 +391,7 @@ Item {
       BreakView {
         anchors.fill: parent
         service: root
-        strings: strings
+        strings: root.catalog
         interactive: root.ownLock
       }
     }
@@ -362,7 +413,7 @@ Item {
     BreakView {
       anchors.fill: parent
       service: root
-      strings: strings
+      strings: root.catalog
       preview: true
       interactive: true
       onCloseRequested: root.previewVisible = false
@@ -408,7 +459,12 @@ Item {
     onLoadFailed: if (!root.restored) root.restore("")
   }
 
-  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  // Handed to BreakView as root.catalog: inside the per-screen lock surface a
+  // bare `strings: strings` resolves to BreakView's own (empty) property.
+  readonly property var catalog: strings
+
+  // A service is loaded from a qs:// URL, and Translations strips only file://.
+  Commons.Translations { id: strings; directory: String(Qt.resolvedUrl("i18n")).replace(/^[a-z]+:\/\//, "/").replace(/^\/+/, "/") }
 
   onShellChanged: readConfigFromShell()
 
@@ -434,6 +490,7 @@ Item {
         sessionLocked: sessionLock.locked,
         secure: sessionLock.secure,
         mainLocked: root.mainLocked,
+        keyboard: { layout: root.keyboardLayout, capsLock: root.capsLock, numLock: root.numLock },
         takenOver: root.takenOver,
         emergencyToday: root.emergencyDay === root.today() ? root.emergencyToday : 0,
         lastEvent: root.lastEvent

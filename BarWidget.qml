@@ -34,10 +34,10 @@ BarWidget {
     quietHours: setting("quietHours", [])
   })
   onWidgetConfigChanged: if (service) service.configure(widgetConfig)
-  onServiceChanged: if (service) { service.configure(widgetConfig); service.mainLocked = !!(bar && bar.sessionLocked) }
+  onServiceChanged: if (service) { service.configure(widgetConfig); service.reportBarLocked(!!(bar && bar.sessionLocked)) }
 
   readonly property bool barSessionLocked: !!bar && bar.sessionLocked
-  onBarSessionLockedChanged: if (service) service.mainLocked = barSessionLocked
+  onBarSessionLockedChanged: if (service) service.reportBarLocked(barSessionLocked)
 
   property bool popupOpen: false
   property string openSection: ""
@@ -70,7 +70,7 @@ BarWidget {
     : phase === "break" ? Model.formatClock(leftMs)
     : ""
 
-  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Commons.Translations { id: strings; directory: String(Qt.resolvedUrl("i18n")).replace(/^[a-z]+:\/\//, "/").replace(/^\/+/, "/") }
 
   // omarchy-shell rame0.breaklock.menu toggle [timer|quiet]
   ShellIpc {

@@ -8,7 +8,8 @@ and Hyprland keybindings are off until it ends.
 
 The break ends when the timer runs out, or early with your login password
 (**Emergency unlock** at the bottom of the screen) when something urgent comes
-up. There is deliberately no command that ends a break.
+up. There is deliberately no command that ends a break. The password field shows
+the active keyboard layout, Caps Lock and Num Lock.
 
 - classic pomodoro cycle: 25 min work, 5 min breaks, a 15 min break every 4th
 - a notification a minute before the lock, and the bar label turns urgent

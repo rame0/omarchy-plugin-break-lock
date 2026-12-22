@@ -19,7 +19,9 @@ Item {
 
   readonly property bool fieldShown: !!service && service.emergencyOpen
   readonly property bool longBreak: !!service && service.breakKind === "long"
-  readonly property double leftMs: service ? (preview && service.phase !== "break" ? Model.breakMs(service.config, "short") : service.remainingMs) : 0
+  readonly property double leftMs: !service ? 0
+    : service.phase === "break" ? service.remainingMs
+    : preview ? Model.breakMs(service.config, "short") : 0
   readonly property double backAt: service ? (preview && service.phase !== "break" ? service.now + leftMs : service.endsAt) : 0
   readonly property var formatLocale: Qt.locale(Commons.I18n.formatLocale)
 
@@ -144,6 +146,45 @@ Item {
     anchors.bottomMargin: Style.space(64)
     width: Math.max(field.width, opener.implicitWidth)
     height: field.height + Style.space(40)
+
+    // Keyboard layout, Caps Lock and Num Lock, above the field: a password
+    // typed in the wrong layout looks exactly like a wrong password.
+    Row {
+      id: keyboardRow
+      visible: root.fieldShown
+      anchors.bottom: field.top
+      anchors.bottomMargin: Style.space(14)
+      anchors.horizontalCenter: parent.horizontalCenter
+      spacing: Style.space(22)
+
+      Text {
+        textFormat: Text.PlainText
+        visible: !!root.service && root.service.keyboardLayout.length > 0
+        text: "\uf11c  " + (root.service ? root.service.keyboardLayout : "")
+        color: Commons.Color.lock.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        visible: !!root.service && root.service.capsLock
+        text: "\uf023  Caps Lock"
+        color: Commons.Color.lock.textError
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        font.bold: true
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        visible: !!root.service && root.service.numLock
+        text: "Num Lock"
+        color: Commons.Color.lock.placeholder
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+      }
+    }
 
     Text {
       id: opener

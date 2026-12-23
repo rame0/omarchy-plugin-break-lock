@@ -14,6 +14,9 @@ var DEFAULTS = {
   longBreakEvery: 4,
   warnSeconds: 60,
   autoStart: true,
+  sound: true,
+  tickBeforeLock: 10,
+  tickBeforeUnlock: 5,
   quietMode: "postpone",
   quietHours: []
 }
@@ -30,7 +33,9 @@ var LIMITS = {
   shortBreakMinutes: [1, 120],
   longBreakMinutes: [1, 240],
   longBreakEvery: [1, 20],
-  warnSeconds: [0, 600]
+  warnSeconds: [0, 600],
+  tickBeforeLock: [0, 60],
+  tickBeforeUnlock: [0, 60]
 }
 
 var PHASES = ["idle", "work", "paused", "break"]
@@ -47,6 +52,7 @@ function normalizeConfig(raw) {
   for (var key in LIMITS)
     out[key] = clampInt(src[key], LIMITS[key][0], LIMITS[key][1], DEFAULTS[key])
   out.autoStart = typeof src.autoStart === "boolean" ? src.autoStart : DEFAULTS.autoStart
+  out.sound = typeof src.sound === "boolean" ? src.sound : DEFAULTS.sound
   out.quietMode = QUIET_MODES.indexOf(src.quietMode) !== -1 ? src.quietMode : DEFAULTS.quietMode
   out.quietHours = normalizeQuiet(src.quietHours)
   return out
@@ -235,6 +241,43 @@ function tick(s, cfg, now) {
   }
 
   return { state: n, events: events }
+}
+
+// ---- the countdown ticks
+
+// Whole seconds until the screen actually locks or unlocks, when that is
+// within the configured tick window; 0 otherwise. A break that will land in
+// quiet hours does not lock, so nothing ticks for it; a postponed break locks
+// when the quiet hours end, and that is what ticks.
+function tickSecond(s, cfg, now) {
+  if (!cfg.sound) return 0
+  var target = 0
+  var window = 0
+  var rules = cfg.quietHours || []
+  if (s.phase === "work") {
+    window = cfg.tickBeforeLock
+    if (s.deferred) {
+      if (cfg.quietMode !== "postpone") return 0
+      var q = quietAt(rules, now)
+      if (!q.active) return 0
+      target = q.until
+    } else {
+      if (quietAt(rules, s.endsAt).active) return 0
+      target = s.endsAt
+    }
+  } else if (s.phase === "break") {
+    window = cfg.tickBeforeUnlock
+    target = s.endsAt
+    // Quiet hours that begin before the end cut the break short instead.
+    var qb = quietAt(rules, target - 1)
+    if (qb.active && qb.since > s.startedAt) return 0
+  } else {
+    return 0
+  }
+  var left = target - now
+  if (window <= 0 || left <= 0) return 0
+  var secs = Math.ceil(left / 1000)
+  return secs <= window ? secs : 0
 }
 
 // ---- quiet hours

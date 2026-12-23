@@ -183,6 +183,36 @@ Item {
     Quickshell.execDetached(["omarchy-notification-send", "-g", "󰔟", "-u", urgency || "normal", "--app-name", "Break lock", title, body])
   }
 
+  // ---- the countdown ticks
+
+  readonly property string soundDir: String(Qt.resolvedUrl("sounds")).replace(/^[a-z]+:\/\//, "/").replace(/^\/+/, "/")
+  property int lastTick: 0
+
+  // Milliseconds to the next lock or unlock, -1 when none is coming.
+  readonly property double edgeMs: phase === "work" && deferred ? (quiet.active ? quiet.until - now : -1)
+    : (phase === "work" || phase === "break") ? remainingMs : -1
+  readonly property bool nearEdge: config.sound && edgeMs >= 0
+    && edgeMs <= (Math.max(config.tickBeforeLock, config.tickBeforeUnlock) + 2) * 1000
+
+  function checkTick() {
+    var secs = Model.tickSecond(pomo, config, Date.now())
+    if (secs > 0 && secs !== lastTick) playTick(secs)
+    lastTick = secs
+  }
+
+  // Alternating tick and tock, the last second always a tick.
+  function playTick(secs) {
+    Quickshell.execDetached(["pw-play", soundDir + (secs % 2 ? "/tick.wav" : "/tock.wav")])
+  }
+
+  Timer {
+    interval: 100
+    repeat: true
+    running: root.restored && root.nearEdge
+    onTriggered: root.checkTick()
+    onRunningChanged: if (!running) root.lastTick = 0
+  }
+
   // ---- the lock
 
   function syncLock() {

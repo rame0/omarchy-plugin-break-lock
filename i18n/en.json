@@ -64,5 +64,8 @@
   "settings.min": "min",
   "settings.sec": "s",
   "settings.autoStart": "Start the timer with the shell",
-  "settings.intervals": "int."
+  "settings.intervals": "int.",
+  "settings.sound": "Ticking sound",
+  "settings.tickLock": "Tick before lock",
+  "settings.tickUnlock": "Tick before unlock"
 }

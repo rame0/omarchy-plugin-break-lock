@@ -34,6 +34,16 @@ Column {
   Button {
     width: root.width
     leftAlign: true
+    iconText: root.config.sound ? "󰄲" : "󰄱"
+    text: root.t("settings.sound")
+    onClicked: root.edited("sound", !root.config.sound)
+  }
+  Stepper { key: "tickBeforeLock"; label: root.t("settings.tickLock"); unit: root.t("settings.sec"); step: 1; visible: root.config.sound }
+  Stepper { key: "tickBeforeUnlock"; label: root.t("settings.tickUnlock"); unit: root.t("settings.sec"); step: 1; visible: root.config.sound }
+
+  Button {
+    width: root.width
+    leftAlign: true
     iconText: root.config.autoStart ? "󰄲" : "󰄱"
     text: root.t("settings.autoStart")
     onClicked: root.edited("autoStart", !root.config.autoStart)

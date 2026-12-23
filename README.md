@@ -13,6 +13,8 @@ the active keyboard layout, Caps Lock and Num Lock.
 
 - classic pomodoro cycle: 25 min work, 5 min breaks, a 15 min break every 4th
 - a notification a minute before the lock, and the bar label turns urgent
+- a ticking clock for the last 10 seconds before the lock and the last 5 before
+  the unlock (nothing ticks for a break that quiet hours hold back)
 - **quiet hours**: weekly windows (calls, meetings) when the screen never locks;
   a break that falls in one waits for its end, or is skipped
 - everything is set from the widget's menu; no file editing needed
@@ -27,6 +29,7 @@ the active keyboard layout, Caps Lock and Num Lock.
 - Omarchy 4.x with `omarchy-shell`
 - the stock `omarchy-lock-password` PAM service (part of Omarchy) for the
   emergency unlock
+- `pw-play` (PipeWire, part of Omarchy) for the ticking
 
 ## Install
 
@@ -41,8 +44,9 @@ to pause or resume.
 
 - start / pause, restart the interval, stop, **break now**
 - **Intervals**: work, short and long break, how often the long one comes,
-  how early to warn, whether to start with the shell. Change with − / + or the
-  mouse wheel; a new length applies from the next interval.
+  how early to warn, the ticking sound and how long it ticks, whether to start
+  with the shell. Change with − / + or the mouse wheel; a new length applies
+  from the next interval.
 - **Quiet hours**: add a window (days, from, to), remove one with ×, and choose
   what happens to a break that falls in quiet hours: lock as soon as they end
   (default) or skip it. Quiet hours that begin during a break end the break.
@@ -88,6 +92,12 @@ omarchy plugin validate .
 
 The service is `keepLoaded`, so after changing it run `omarchy-restart-shell`
 (not during a break: the lock would fall back to the password screen).
+
+## Sounds
+
+The ticks are two strikes cut from
+[Alarm clock ticking](https://commons.wikimedia.org/wiki/File:Alarm_clock_ticking.ogg)
+by ezwa, in the public domain (Wikimedia Commons).
 
 ## License
 

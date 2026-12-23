@@ -206,5 +206,42 @@ test("a break taken by hand inside quiet hours stays", () => {
   assert.strictEqual(r.state.phase, "break")
 })
 
+test("ticks: last 10 s before the lock, last 5 s before the unlock", () => {
+  const cfg = M.normalizeConfig({})
+  const s = M.startWork(M.emptyState(), cfg, 0)
+  const end = s.endsAt
+  assert.strictEqual(M.tickSecond(s, cfg, end - 11000), 0)
+  assert.strictEqual(M.tickSecond(s, cfg, end - 10000), 10)
+  assert.strictEqual(M.tickSecond(s, cfg, end - 9500), 10)
+  assert.strictEqual(M.tickSecond(s, cfg, end - 500), 1)
+  assert.strictEqual(M.tickSecond(s, cfg, end), 0)
+  const b = M.startBreak(s, cfg, end, "short")
+  assert.strictEqual(M.tickSecond(b, cfg, b.endsAt - 6000), 0)
+  assert.strictEqual(M.tickSecond(b, cfg, b.endsAt - 5000), 5)
+  assert.strictEqual(M.tickSecond(b, cfg, b.endsAt - 1), 1)
+})
+
+test("ticks: off with sound off, paused, or a zero window", () => {
+  const s = M.startWork(M.emptyState(), M.normalizeConfig({}), 0)
+  assert.strictEqual(M.tickSecond(s, M.normalizeConfig({ sound: false }), s.endsAt - 3000), 0)
+  assert.strictEqual(M.tickSecond(s, M.normalizeConfig({ tickBeforeLock: 0 }), s.endsAt - 3000), 0)
+  assert.strictEqual(M.tickSecond(M.pause(s, 1000), M.normalizeConfig({}), s.endsAt - 3000), 0)
+})
+
+test("ticks: none for a break due in quiet hours, then before they end", () => {
+  let s = M.startWork(M.emptyState(), quietCfg, at(2026, 12, 23, 14, 40))
+  assert.strictEqual(M.tickSecond(s, quietCfg, s.endsAt - 3000), 0)
+  const r = M.tick(s, quietCfg, at(2026, 12, 23, 15, 10))
+  assert.strictEqual(r.state.deferred, true)
+  assert.strictEqual(M.tickSecond(r.state, quietCfg, at(2026, 12, 23, 15, 30) - 4000), 4)
+  const skip = M.normalizeConfig({ quietMode: "skip", quietHours: quietCfg.quietHours })
+  assert.strictEqual(M.tickSecond(r.state, skip, at(2026, 12, 23, 15, 30) - 4000), 0)
+})
+
+test("ticks: none before quiet hours cut a break short", () => {
+  const s = M.startBreak(M.emptyState(), quietCfg, at(2026, 12, 23, 14, 56), "short")
+  assert.strictEqual(M.tickSecond(s, quietCfg, s.endsAt - 2000), 0)
+})
+
 if (failures) { console.log(failures + " failed"); process.exit(1) }
 console.log("all passed")

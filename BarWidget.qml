@@ -30,6 +30,9 @@ BarWidget {
     longBreakEvery: setting("longBreakEvery", Model.DEFAULTS.longBreakEvery),
     warnSeconds: setting("warnSeconds", Model.DEFAULTS.warnSeconds),
     autoStart: setting("autoStart", Model.DEFAULTS.autoStart),
+    sound: setting("sound", Model.DEFAULTS.sound),
+    tickBeforeLock: setting("tickBeforeLock", Model.DEFAULTS.tickBeforeLock),
+    tickBeforeUnlock: setting("tickBeforeUnlock", Model.DEFAULTS.tickBeforeUnlock),
     quietMode: setting("quietMode", Model.DEFAULTS.quietMode),
     quietHours: setting("quietHours", [])
   })

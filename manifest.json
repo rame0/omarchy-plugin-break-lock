@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "rame0.breaklock",
   "name": "Break Lock",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "rame0",
   "license": "MIT",
   "description": "Pomodoro-style timer that locks every screen for the break; only the timer or your password ends it",
@@ -28,6 +28,9 @@
       "longBreakEvery": 4,
       "warnSeconds": 60,
       "autoStart": true,
+      "sound": true,
+      "tickBeforeLock": 10,
+      "tickBeforeUnlock": 5,
       "quietMode": "postpone",
       "quietHours": []
     },
@@ -82,6 +85,30 @@
         "type": "boolean",
         "label": "Start the timer when the shell starts",
         "defaultValue": true
+      },
+      {
+        "key": "sound",
+        "type": "boolean",
+        "label": "Ticking sound before the lock and the unlock",
+        "defaultValue": true
+      },
+      {
+        "key": "tickBeforeLock",
+        "type": "integer",
+        "label": "Tick before the lock (seconds, 0 = off)",
+        "min": 0,
+        "max": 60,
+        "step": 1,
+        "defaultValue": 10
+      },
+      {
+        "key": "tickBeforeUnlock",
+        "type": "integer",
+        "label": "Tick before the unlock (seconds, 0 = off)",
+        "min": 0,
+        "max": 60,
+        "step": 1,
+        "defaultValue": 5
       },
       {
         "key": "quietMode",

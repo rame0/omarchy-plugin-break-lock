@@ -66,5 +66,8 @@
   "settings.min": "мин",
   "settings.sec": "с",
   "settings.autoStart": "Запускать таймер вместе с shell",
-  "settings.intervals": "инт."
+  "settings.intervals": "инт.",
+  "settings.sound": "Тиканье часов",
+  "settings.tickLock": "Тикать до блокировки",
+  "settings.tickUnlock": "Тикать до разблокировки"
 }
